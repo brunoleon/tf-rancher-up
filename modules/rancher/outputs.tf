@@ -15,6 +15,11 @@ output "rancher_password" {
   sensitive   = true
 }
 
+output "rancher_url" {
+  description = "Rancher API URL returned by the bootstrap, to configure the rancher2.admin provider"
+  value       = one(rancher2_bootstrap.admin[*].url)
+}
+
 output "rancher_admin_token" {
   description = "Rancher API token for the admin user"
   value       = one(rancher2_bootstrap.admin[*].token)

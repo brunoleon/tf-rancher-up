@@ -14,6 +14,9 @@ terraform {
       # Shared by RKE1 and RKE2/K3s upstream recipes: the calling recipe
       # decides the provider generation (see scripts/check_rancher2_version.sh).
       version = ">= 8.5"
+      # rancher2.admin must be configured by the caller (see the rancher_url and
+      # rancher_admin_token outputs) and passed through the providers argument.
+      configuration_aliases = [rancher2.admin]
     }
   }
 }

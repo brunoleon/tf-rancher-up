@@ -216,14 +216,8 @@ resource "null_resource" "bootstrap_message" {
   }
 }
 
-provider "rancher2" {
-  alias = "admin"
-
-  api_url   = rancher2_bootstrap.admin[0].url
-  token_key = rancher2_bootstrap.admin[0].token
-  insecure  = true
-}
-
+# rancher2.admin is configured by the caller from the rancher_url and rancher_admin_token outputs,
+# a provider block here would prevent using count/for_each/depends_on on this module.
 resource "rancher2_cloud_credential" "aws" {
   provider   = rancher2.admin
   count      = var.create_aws_cloud_credential && var.bootstrap_rancher && var.rancher_password != null ? 1 : 0
