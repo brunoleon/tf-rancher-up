@@ -61,12 +61,25 @@ locals {
   rancher_helm_values = distinct(flatten([var.rancher_additional_helm_values, local.rancher_airgap_helm_values, local.rancher_registry_pull_secret, local.rancher_private_ca_values, local.rancher_default_helm_values]))
 }
 
+# The secrets must exist before the Rancher release: the chart mounts tls-ca and the release waits
+# for Rancher to be ready. So the namespace is created here, not by helm.
+resource "kubernetes_namespace_v1" "rancher" {
+  depends_on = [var.dependency]
+  count      = var.tls_source == "secret" ? 1 : 0
+  metadata {
+    name = var.rancher_namespace
+  }
+  lifecycle {
+    ignore_changes = [metadata]
+  }
+}
+
 resource "kubernetes_secret_v1" "tls_rancher_ingress" {
   depends_on = [var.dependency]
   count      = var.tls_source == "secret" ? 1 : 0
   metadata {
     name      = "tls-rancher-ingress"
-    namespace = helm_release.rancher.namespace
+    namespace = kubernetes_namespace_v1.rancher[0].metadata[0].name
   }
   data = {
     "tls.crt" = file(var.tls_crt_path)
@@ -83,7 +96,7 @@ resource "kubernetes_secret_v1" "tls_ca" {
   count      = var.tls_source == "secret" && var.cacerts_path != null ? 1 : 0
   metadata {
     name      = "tls-ca"
-    namespace = helm_release.rancher.namespace
+    namespace = kubernetes_namespace_v1.rancher[0].metadata[0].name
   }
   data = {
     "cacerts.pem" = file(var.cacerts_path)
@@ -134,7 +147,7 @@ resource "helm_release" "cert_manager" {
 }
 
 resource "helm_release" "rancher" {
-  depends_on          = [helm_release.cert_manager]
+  depends_on          = [helm_release.cert_manager, kubernetes_secret_v1.tls_rancher_ingress, kubernetes_secret_v1.tls_ca]
   name                = "rancher"
   chart               = "rancher"
   create_namespace    = true
